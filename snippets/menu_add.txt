@@ -1,0 +1,5 @@
+  <button class="supportBtn" id="supportBtn1">Support Karo &#10084; @omnintell</button>
+  <p class="brandLine">Chai pilao, naye games banao — tumhara support Omnintell Labs ko aage badhayega.</p>
+  <div class="setting">Joystick Size: <b id="joySizeVal">130px</b><br><input id="joySize" type="range" min="90" max="190" step="5" value="130"><small>Portrait aur landscape dono mein kaam karega.</small></div>
+  <div class="setting">Joystick Opacity: <b id="joyOpVal">1.0</b><br><input id="joyOp" type="range" min="0.3" max="1" step="0.1" value="1"></div>
+  <div class="setting">Joystick Position:<br><div class="modeRow" id="joyRow"><button class="modeBtn" data-joy="left">Left</button><button class="modeBtn" data-joy="right">Right</button><button class="modeBtn" data-joy="float">Floating</button></div><small>Floating = jahan ungli rakho wahi joystick banega.</small></div>

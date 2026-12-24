@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Andheri Haveli — Admin Panel</title>
+<style>
+:root{color-scheme:dark;--red:#b3120d;--bone:#e8dfc9;--bg:#0a0705;--card:#171008;--line:rgba(232,223,201,.25)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#2a0a08,var(--bg) 60%);color:var(--bone);font:16px/1.5 system-ui,sans-serif;padding:18px}
+.wrap{max-width:860px;margin:0 auto}
+h1{font-size:26px;margin:4px 0 2px;color:#ffb6a2}
+.sub{color:#cfc4ae;font-size:14px;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:17px;color:#ffd890}
+label{display:block;font-size:13px;color:#cfc4ae;margin-top:10px}
+input,select{width:100%;margin-top:4px;padding:11px;background:#0d0805;color:var(--bone);border:1px solid var(--line);border-radius:6px;font-size:15px;min-height:44px}
+input:focus,select:focus{outline:2px solid #ff6a50;outline-offset:1px}
+button{font:inherit;font-size:15px;color:var(--bone);background:#3a0503;border:1px solid #8a1510;padding:11px 18px;border-radius:6px;cursor:pointer;min-height:44px}
+button:hover{background:#5a0805}
+button.ok{background:#14401c;border-color:#2a8a3a}button.ok:hover{background:#1d5c28}
+button.warn{background:#3a2403;border-color:#a8771a}button.warn:hover{background:#5c3a05}
+button.bad{background:#2a0503;border-color:#8a2a1a}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.row2{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.row2 .grow{flex:1;min-width:160px}
+.msg{min-height:22px;color:#ffb6a2;font-size:14px;margin-top:10px;white-space:pre-wrap}
+.don{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;background:#120b06}
+.donTop{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--line)}
+.pill.pending{color:#ffd890;border-color:#a8771a}.pill.verified{color:#b6e3b6;border-color:#2a8a3a}
+.pill.posted{color:#b6d4ff;border-color:#3a6ab3}.pill.rejected{color:#ffb6a2;border-color:#b3120d}
+.meta{font-size:13px;color:#cfc4ae;margin-top:6px;word-break:break-word}
+.meta b{color:var(--bone)}
+.acts{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.acts button{font-size:13px;padding:8px 12px;min-height:38px}
+.hidden{display:none}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.stat{background:#120b06;border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:13px}
+.stat b{display:block;font-size:19px;color:#ffd890}
+a{color:#ffb6a2}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Andheri Haveli — Admin</h1>
+  <p class="sub">Donations verify karo, Instagram story caption banao, @omnintell par post karo.</p>
+
+  <div class="card" id="cfgCard">
+    <h2>1. Supabase connect karo (ek baar)</h2>
+    <label>Project URL<input id="cfgUrl" placeholder="https://abcdxyz.supabase.co"></label>
+    <label>Publishable / Anon key<input id="cfgKey" placeholder="sb_publishable_... ya purani anon key"></label>
+    <div class="row"><button id="cfgSave" type="button">Save karo</button></div>
+    <div class="msg" id="cfgMsg"></div>
+  </div>
+
+  <div class="card hidden" id="loginCard">
+    <h2>2. Admin login</h2>
+    <label>Email<input id="liEmail" type="email" autocomplete="username"></label>
+    <label>Password<input id="liPass" type="password" autocomplete="current-password"></label>
+    <div class="row"><button id="liBtn" type="button">Login karo</button></div>
+    <div class="msg" id="liMsg"></div>
+  </div>
+
+  <div id="appCard" class="hidden">
+    <div class="card">
+      <div class="stats">
+        <div class="stat">Pending<b id="stPending">0</b></div>
+        <div class="stat">Verified<b id="stVerified">0</b></div>
+        <div class="stat">Posted<b id="stPosted">0</b></div>
+        <div class="stat">Total ₹<b id="stTotal">0</b></div>
+      </div>
+      <div class="row2">
+        <div class="grow"><label>Filter</label>
+          <select id="fStatus"><option value="">Sab</option><option value="pending">Pending</option><option value="verified">Verified</option><option value="posted">Posted</option><option value="rejected">Rejected</option></select></div>
+        <button id="btnRefresh" type="button">Refresh</button>
+        <button id="btnCsv" type="button" class="warn">CSV Export</button>
+        <button id="btnLogout" type="button" class="bad">Logout</button>
+      </div>
+      <div class="msg" id="appMsg"></div>
+    </div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const BRAND='omnintell';
+let URL=localStorage.getItem('haveliAdminUrl')||'', KEY=localStorage.getItem('haveliAdminKey')||'';
+let session=JSON.parse(localStorage.getItem('haveliAdminSession')||'null');
+function headers(token,extra){
+  const h={apikey:KEY,...(extra||{})};
+  if(token)h.Authorization='Bearer '+token;
+  else if(KEY.startsWith('eyJ'))h.Authorization='Bearer '+KEY;
+  return h;
+}
+function caption(ig,amt){
+  return '🖤 Thank you @'+ig+' for supporting a rising developer! 🙏\nTumhara ₹'+amt+' support Omnintell Labs ke liye bahut matlab rakhta hai.\nAndheri Haveli tumhari wajah se aur behtar banegi. 🖤\n\nThank you for believing in @'+BRAND+' ❤️‍🔥';
+}
+async function copyText(t,msg){
+  try{await navigator.clipboard.writeText(t)}
+  catch(_){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}
+  if(msg)$('appMsg').textContent=msg;
+}
+function paintCfg(){$('cfgUrl').value=URL;$('cfgKey').value=KEY}
+$('cfgSave').onclick=()=>{
+  URL=$('cfgUrl').value.trim().replace(/\/$/,'');
+  KEY=$('cfgKey').value.trim();
+  if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(URL)){$('cfgMsg').textContent='Project URL sahi se daalo (jaise https://abcdxyz.supabase.co, aage kuch nahi).';return}
+  if(!KEY){$('cfgMsg').textContent='Key khali hai.';return}
+  localStorage.setItem('haveliAdminUrl',URL);localStorage.setItem('haveliAdminKey',KEY);
+  $('cfgMsg').textContent='Saved ✓ Ab login karo.';
+  refreshGate();
+};
+async function authToken(grant){
+  const res=await fetch(URL+'/auth/v1/token?grant_type='+grant,{
+    method:'POST',headers:headers(null,{'Content-Type':'application/json'}),body:JSON.stringify(grant.body)});
+  const j=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(j.error_description||j.msg||('login fail '+res.status));
+  return j;
+}
+$('liBtn').onclick=async()=>{
+  $('liMsg').textContent='Login ho raha hai…';
+  try{
+    const j=await authToken('password').catch(async e=>{throw e});
+    // note: neeche wala call alag se hai kyunki grant param upar generic hai
+    session=j;localStorage.setItem('haveliAdminSession',JSON.stringify(j));
+    $('liMsg').textContent='';openApp();
+  }catch(e){$('liMsg').textContent=e.message}
+};
+// authToken ko password grant ke liye sahi body bhejni hai — upar wala wrapper fix:
+const _authToken=authToken;
+authToken=async()=>{
+  const body={email:$('liEmail').value.trim(),password:$('liPass').value};
+  const res=await fetch(URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:headers(null,{'Content-Type':'application/json'}),body:JSON.stringify(body)});
+  const j=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(j.error_description||j.msg||('login fail '+res.status));
+  return j;
+};
+async function refreshSession(){
+  if(!session||!session.refresh_token)return false;
+  try{
+    const res=await fetch(URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:headers(null,{'Content-Type':'application/json'}),body:JSON.stringify({refresh_token:session.refresh_token})});
+    if(!res.ok)return false;
+    session=await res.json();localStorage.setItem('haveliAdminSession',JSON.stringify(session));return true;
+  }catch(_){return false}
+}
+async function api(path,opts){
+  opts=opts||{};opts.headers={...(opts.headers||{}),...headers(session&&session.access_token)};
+  let res=await fetch(URL+path,opts);
+  if(res.status===401){if(await refreshSession()){opts.headers={...(opts.headers||{}),...headers(session.access_token)};res=await fetch(URL+path,opts)}}
+  return res;
+}
+function tokenOk(){return session&&session.access_token&&(!session.expires_at||session.expires_at*1000>Date.now()+60000)}
+function refreshGate(){
+  const hasCfg=!!(URL&&KEY);
+  $('loginCard').classList.toggle('hidden',!(hasCfg&&!tokenOk()));
+  if(hasCfg&&tokenOk())openApp();else{$('appCard').classList.add('hidden')}
+}
+$('btnLogout').onclick=()=>{session=null;localStorage.removeItem('haveliAdminSession');refreshGate()};
+$('btnRefresh').onclick=loadList;
+$('fStatus').onchange=loadList;
+let rows=[];
+async function loadList(){
+  $('appMsg').textContent='Loading…';
+  try{
+    const st=$('fStatus').value;
+    const q='/rest/v1/donations?select=*&order=created_at.desc'+(st?'&status=eq.'+encodeURIComponent(st):'');
+    const res=await api(q);
+    if(!res.ok)throw new Error('List nahi aaya ('+res.status+') — check karo tum admins table mein ho ya nahi.');
+    rows=await res.json();
+    renderStats();renderList();$('appMsg').textContent='';
+  }catch(e){$('appMsg').textContent=e.message}
+}
+function renderStats(){
+  const c={pending:0,verified:0,posted:0,rejected:0};let tot=0;
+  rows.forEach(r=>{if(c[r.status]!=null)c[r.status]++;if(r.status!=='rejected')tot+=+r.amount||0});
+  $('stPending').textContent=c.pending;$('stVerified').textContent=c.verified;$('stPosted').textContent=c.posted;$('stTotal').textContent=tot;
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+function renderList(){
+  const el=$('list');
+  if(!rows.length){el.innerHTML='<div class="card">Koi donation nahi mila is filter mein.</div>';return}
+  el.innerHTML=rows.map(r=>{
+    const ig=esc(r.donor_instagram);
+    return '<div class="don" data-id="'+r.id+'">'
+      +'<div class="donTop"><span><b>₹'+esc(r.amount)+'</b> — <a href="https://instagram.com/'+ig+'" target="_blank" rel="noopener">@'+ig+'</a></span><span class="pill '+esc(r.status)+'">'+esc(r.status)+'</span></div>'
+      +'<div class="meta">'+esc(new Date(r.created_at).toLocaleString('hi-IN'))
+      +(r.upi_ref?'<br>UTR: <b>'+esc(r.upi_ref)+'</b>':'<br>UTR: <i>nahi diya</i>')
+      +(r.screenshot_path?'<br>Screenshot: <b>hai</b>':'<br>Screenshot: <i>nahi</i>')+'</div>'
+      +'<div class="acts">'
+      +'<button type="button" data-act="verify" class="ok">Verify karo</button>'
+      +'<button type="button" data-act="posted">Story posted</button>'
+      +'<button type="button" data-act="reject" class="bad">Reject</button>'
+      +'<button type="button" data-act="copyig">Copy IG</button>'
+      +'<button type="button" data-act="copycap">Caption copy</button>'
+      +(r.screenshot_path?'<button type="button" data-act="shot" class="warn">Screenshot dekho</button>':'')
+      +'<button type="button" data-act="del" class="bad">Delete</button>'
+      +'</div></div>';
+  }).join('');
+}
+async function setStatus(id,status){
+  const res=await api('/rest/v1/donations?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({status})});
+  if(!res.ok)throw new Error('Update nahi hua ('+res.status+')');
+  await loadList();
+}
+$('list').addEventListener('click',async e=>{
+  const btn=e.target.closest('button[data-act]');if(!btn)return;
+  const card=e.target.closest('.don');const id=card&&card.dataset.id;if(!id)return;
+  const r=rows.find(x=>String(x.id)===String(id));if(!r)return;
+  const act=btn.dataset.act;
+  try{
+    if(act==='verify'){await setStatus(id,'verified');$('appMsg').textContent='✓ Verified. Ab story post karke "Story posted" dabao.'}
+    else if(act==='posted'){await setStatus(id,'posted');$('appMsg').textContent='✓ Posted mark ho gaya. Dhanyavaad donor ko! 🖤'}
+    else if(act==='reject'){if(confirm('Reject kar dein?'))await setStatus(id,'rejected')}
+    else if(act==='copyig')copyText('@'+r.donor_instagram,'IG handle copy ho gaya: @'+r.donor_instagram);
+    else if(act==='copycap')copyText(caption(r.donor_instagram,r.amount),'Caption copy ho gaya — Instagram story mein paste karo aur @'+r.donor_instagram+' ko mention karo.');
+    else if(act==='shot'){
+      $('appMsg').textContent='Screenshot link ban raha hai…';
+      const res=await api('/storage/v1/object/sign/donations/'+r.screenshot_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expiresIn:600})});
+      const j=await res.json().catch(()=>({}));
+      if(!res.ok||!j.signedURL)throw new Error('Signed link nahi bana ('+res.status+')');
+      window.open(URL+j.signedURL,'_blank');
+    }
+    else if(act==='del'){
+      if(!confirm('Ye donation delete kar dein? (screenshot bhi hat jayega)'))return;
+      if(r.screenshot_path)await api('/storage/v1/object/donations/'+r.screenshot_path.split('/').map(encodeURIComponent).join('/'),{method:'DELETE'});
+      const res=await api('/rest/v1/donations?id=eq.'+encodeURIComponent(id),{method:'DELETE'});
+      if(!res.ok)throw new Error('Delete fail ('+res.status+')');
+      await loadList();
+    }
+  }catch(err){$('appMsg').textContent=err.message}
+});
+$('btnCsv').onclick=()=>{
+  const head='created_at,donor_instagram,amount,upi_ref,status,screenshot_path\n';
+  const body=rows.map(r=>[r.created_at,r.donor_instagram,r.amount,r.upi_ref||'',r.status,r.screenshot_path||''].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([head+body],{type:'text/csv'}));a.download='haveli-donations.csv';a.click();
+};
+function openApp(){$('loginCard').classList.add('hidden');$('appCard').classList.remove('hidden');loadList()}
+paintCfg();refreshGate();
+</script>
+</body>
+</html>

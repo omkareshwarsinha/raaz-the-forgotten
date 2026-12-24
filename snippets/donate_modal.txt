@@ -1,0 +1,23 @@
+<div class="screen" id="donate" style="display:none;z-index:30"><div class="card donateCard">
+  <h1 style="font-size:clamp(34px,8vw,54px)">Support Karo</h1>
+  <p>Omnintell Labs ek <b>rising developer</b> venture hai. Agar Andheri Haveli pasand aayi to ek chai ki keemat se support karo &#8212; tumhara naam hamari Instagram story par &#8220;supportive person&#8221; ke roop mein mention hoga.</p>
+  <div id="qrWrap"><canvas id="qrScramble" width="440" height="440"></canvas><img id="qrImg" alt="UPI QR Code" style="display:none"></div>
+  <button id="qrHold" type="button">QR dekhne ke liye dabaye rakho&#8230;</button>
+  <div id="upiRow">UPI ID: <b>osinh8781@okaxis</b> <button type="button" class="modeBtn" id="copyUpi">Copy</button></div>
+  <form id="donateForm" novalidate>
+    <label class="dField">Tumhara Instagram ID (story mention ke liye) *
+      <input id="dIg" type="text" inputmode="text" autocomplete="off" placeholder="jaise: rahul.sharma_07" maxlength="30" required>
+      <small>@ ke bina likho. Story mein yahi handle mention hoga.</small></label>
+    <label class="dField">Amount (&#8377;) *
+      <input id="dAmt" type="number" inputmode="decimal" min="1" step="1" placeholder="jaise: 49" required></label>
+    <label class="dField">UPI Transaction / UTR ID (verification ke liye)
+      <input id="dUtr" type="text" inputmode="text" autocomplete="off" placeholder="GPay transaction ID" maxlength="40">
+      <small>Payment ke baad GPay history mein milta hai. Screenshot ki jagah yahi kaafi hai.</small></label>
+    <label class="dField">Payment screenshot (optional)
+      <input id="dShot" type="file" accept="image/*"></label>
+    <label class="consent"><input id="dConsent" type="checkbox"><span>Haan, main chahta/chahti hoon ki mera Instagram ID @omnintell ki story mein &#8220;supportive person for rising developer&#8221; ke roop mein mention ho.</span></label>
+    <button id="dSubmit" type="submit" style="margin-top:16px">Submit Karo</button>
+    <div id="donateMsg" role="status"></div>
+  </form>
+  <button id="donateClose" class="modeBtn" type="button">Band Karo</button>
+</div></div>
