@@ -1,0 +1,12 @@
+<div class="screen" id="campaign" style="display:none"><div class="card" style="max-width:920px;width:100%">
+  <h1 style="font-size:clamp(36px,9vw,64px)">RAAZ</h1>
+  <p style="letter-spacing:5px;color:#ffb6a2;margin:-4px 0 10px">THE FORGOTTEN — CAMPAIGN MAP</p>
+  <canvas id="campMap" width="900" height="520"></canvas>
+  <div id="campInfo">Marker par tap karo — Level 1: Andheri Haveli abhi playable hai. Baaki chapters dheere-dheere khulenge.</div>
+  <div class="menuBtns"><button id="campPlay" type="button">Level 1 Khelo</button><button id="campBack" type="button" class="modeBtn">Peeche</button></div>
+</div></div>
+<div class="screen" id="pauseScr" style="display:none"><div class="card">
+  <h1 style="font-size:clamp(36px,9vw,60px)">RUKA HUA</h1>
+  <p>Saans lo… wo intezaar kar rahi hai.</p>
+  <div class="menuBtns"><button id="resumeBtn" type="button">Wapas Khelo</button><button id="pauseRestart" type="button" class="modeBtn">Restart</button></div>
+</div></div>

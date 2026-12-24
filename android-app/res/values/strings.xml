@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RAAZ: The Forgotten</string>
+    <string name="error_title">Haveli load nahi hui</string>
+    <string name="error_default">Kuch gadbad ho gayi. App dobara kholo.</string>
+    <string name="retry">Dobara try karo</string>
+    <string name="loading">Haveli ke darwaze khul rahe hain…</string>
+    <string name="back_exit">Wapas dabao exit ke liye</string>
+    <string name="import_title">Payment screenshot chuno</string>
+</resources>
